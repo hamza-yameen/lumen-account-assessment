@@ -1,0 +1,195 @@
+diff --git a/server/data/schema.sql b/server/data/schema.sql
+index 5b7eb09..4c65e5a 100644
+--- a/server/data/schema.sql
++++ b/server/data/schema.sql
+@@ -71,3 +71,13 @@ CREATE TABLE closure (
+ CREATE INDEX idx_assignment_manager ON assignment (manager_id);
+ CREATE INDEX idx_treatment_salon ON treatment (salon_id);
+ CREATE INDEX idx_sales_order_salon ON sales_order (salon_id, placed_at);
++
++CREATE TABLE bonus (
++  salon_id   INTEGER NOT NULL REFERENCES salon (id),
++  manager_id INTEGER NOT NULL REFERENCES manager (id),
++  quarter    TEXT NOT NULL,
++  amount     REAL NOT NULL,
++  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
++);
++
++CREATE INDEX idx_bonus_manager ON bonus (manager_id, quarter);
+diff --git a/server/src/app.ts b/server/src/app.ts
+index 41d1826..696b486 100644
+--- a/server/src/app.ts
++++ b/server/src/app.ts
+@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
+ import type { DatabaseSync } from "node:sqlite";
+ import { findAccount, listAccounts, listMenu, listOrders, listProducts } from "./accounts.ts";
+ import { requireManager } from "./auth.ts";
++import { isQuarter, listBonus, runBonusJob } from "./bonus.ts";
+ import type { Manager } from "./auth.ts";
+ import { today } from "./dates.ts";
+ import { HttpError, notFound } from "./errors.ts";
+@@ -59,5 +60,24 @@ export function buildApp(db: DatabaseSync): FastifyInstance {
+     return listProducts(db);
+   });
+ 
++  app.post<{ Querystring: { quarter?: string } }>("/api/bonus/run", async (req) => {
++    const manager = requireManager(req);
++    if (manager.role !== "lead") {
++      throw notFound();
++    }
++    const quarter = req.query.quarter ?? "";
++    if (!isQuarter(quarter)) {
++      throw new HttpError(400, "bad_quarter");
++    }
++    return { quarter, written: runBonusJob(db, quarter) };
++  });
++
++  app.get<{ Querystring: { managerId?: string; quarter?: string } }>("/api/bonus", async (req) => {
++    const manager = requireManager(req);
++    const managerId = req.query.managerId ? Number(req.query.managerId) : manager.id;
++    const rows = listBonus(db, managerId, req.query.quarter);
++    return { managerId, rows, total: rows.reduce((sum, row) => sum + row.amount, 0) };
++  });
++
+   return app;
+ }
+diff --git a/pr/server/src/bonus.ts b/server/src/bonus.ts
+new file mode 100644
+index 0000000..75772d2
+--- /dev/null
++++ b/server/src/bonus.ts
+@@ -0,0 +1,122 @@
++import type { DatabaseSync } from "node:sqlite";
++
++/** Bonus paid for each eligible salon, in pounds. */
++const BONUS = 50.0;
++
++export type BonusRow = { salonId: number; managerId: number; quarter: string; amount: number };
++
++type Salon = { id: number; timezone: string };
++type Line = { product_id: number; qty: number; unit_price_pence: number };
++type Activity = { spendPence: number; products: Set<number> };
++type Range = { start: string; end: string };
++
++const QUARTER = /^(\d{4})-Q([1-4])$/;
++
++export function isQuarter(quarter: string): boolean {
++  return QUARTER.test(quarter);
++}
++
++/** "2026-Q3" -> its first and last day: 2026-07-01 and 2026-09-30. */
++export function quarterRange(quarter: string): Range {
++  const [, year, q] = QUARTER.exec(quarter) ?? [];
++  const firstMonth = (Number(q) - 1) * 3 + 1;
++  const start = `${year}-${String(firstMonth).padStart(2, "0")}-01`;
++  const last = new Date(Date.UTC(Number(year), firstMonth + 2, 0));
++  return { start, end: last.toISOString().slice(0, 10) };
++}
++
++/** "2026-Q1" -> "2025-Q4". */
++export function previousQuarter(quarter: string): string {
++  const [, year, q] = QUARTER.exec(quarter) ?? [];
++  return Number(q) === 1 ? `${Number(year) - 1}-Q4` : `${year}-Q${Number(q) - 1}`;
++}
++
++/** The calendar day an order was placed. */
++function orderDay(placedAt: string): string {
++  return placedAt.slice(0, 10);
++}
++
++function inQuarter(day: string, range: Range): boolean {
++  return day >= range.start && day < range.end;
++}
++
++function addLine(activity: Activity, line: Line): void {
++  activity.spendPence += line.qty * line.unit_price_pence;
++  if (line.qty > 0) {
++    activity.products.add(line.product_id);
++  }
++}
++
++/** Net spend and the products bought by one salon in one quarter. */
++function activity(db: DatabaseSync, salon: Salon, range: Range): Activity {
++  const result: Activity = { spendPence: 0, products: new Set() };
++  const orders = db
++    .prepare("SELECT id, placed_at FROM sales_order WHERE salon_id = ?")
++    .all(salon.id) as { id: number; placed_at: string }[];
++  for (const order of orders) {
++    const placedAt = order.placed_at;
++    if (!inQuarter(orderDay(placedAt), range)) {
++      continue;
++    }
++    const lines = db
++      .prepare("SELECT product_id, qty, unit_price_pence FROM order_line WHERE order_id = ?")
++      .all(order.id) as Line[];
++    for (const line of lines) {
++      addLine(result, line);
++    }
++  }
++  return result;
++}
++
++/** The manager who looks after the salon. */
++function managerFor(db: DatabaseSync, salonId: number): number | undefined {
++  const row = db
++    .prepare("SELECT manager_id FROM assignment WHERE salon_id = ? AND to_date IS NULL")
++    .get(salonId) as { manager_id: number } | undefined;
++  return row?.manager_id;
++}
++
++/**
++ * Works out the bonus for `quarter` and writes one row per eligible salon.
++ * A salon is eligible when its net spend did not fall against the quarter
++ * before and it bought at least one product it did not buy then.
++ * Returns the number of rows written.
++ */
++export function runBonusJob(db: DatabaseSync, quarter: string): number {
++  const range = quarterRange(quarter);
++  const previous = quarterRange(previousQuarter(quarter));
++  const salons = db.prepare("SELECT id, timezone FROM salon WHERE parent_id IS NULL").all() as Salon[];
++  const insert = db.prepare("INSERT INTO bonus (salon_id, manager_id, quarter, amount) VALUES (?, ?, ?, ?)");
++  let written = 0;
++  db.exec("BEGIN");
++  try {
++    for (const salon of salons) {
++      const current = activity(db, salon, range);
++      const before = activity(db, salon, previous);
++      const boughtNew = [...current.products].some((product) => !before.products.has(product));
++      if (current.spendPence < before.spendPence || !boughtNew) {
++        continue;
++      }
++      const managerId = managerFor(db, salon.id);
++      if (managerId === undefined) {
++        continue;
++      }
++      written += Number(insert.run(salon.id, managerId, quarter, BONUS).changes);
++    }
++    db.exec("COMMIT");
++  } catch (error) {
++    db.exec("ROLLBACK");
++    throw error;
++  }
++  return written;
++}
++
++/** Bonus rows for one manager, optionally for one quarter. */
++export function listBonus(db: DatabaseSync, managerId: number, quarter?: string): BonusRow[] {
++  const sql =
++    "SELECT salon_id AS salonId, manager_id AS managerId, quarter, amount FROM bonus WHERE manager_id = ?" +
++    (quarter ? " AND quarter = ?" : "") +
++    " ORDER BY quarter, salon_id";
++  const params = quarter ? [managerId, quarter] : [managerId];
++  return db.prepare(sql).all(...params) as BonusRow[];
++}
+diff --git a/server/src/seed.ts b/server/src/seed.ts
+index 457edd4..7b00df2 100644
+--- a/server/src/seed.ts
++++ b/server/src/seed.ts
+@@ -5,6 +5,7 @@ import type { DatabaseSync } from "node:sqlite";
+ import { openDb, serverRoot } from "./db.ts";
+ 
+ const TABLES = [
++  "bonus",
+   "closure",
+   "order_line",
+   "sales_order",

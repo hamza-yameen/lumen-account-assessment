@@ -1,0 +1,114 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #1c2430;
+  background: #f5f6f8;
+}
+
+body {
+  margin: 0;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 24px;
+  background: #ffffff;
+  border-bottom: 1px solid #dde1e7;
+}
+
+main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 12px;
+}
+
+h3 {
+  margin-top: 28px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff;
+  border: 1px solid #dde1e7;
+}
+
+th,
+td {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #eceff3;
+}
+
+th {
+  font-size: 13px;
+  color: #556070;
+  background: #fafbfc;
+}
+
+.number {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.muted {
+  color: #556070;
+}
+
+.error {
+  color: #a4262c;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #1f5fbf;
+  text-decoration: underline;
+}
+
+.sign-in {
+  max-width: 380px;
+  margin-top: 12vh;
+}
+
+.sign-in form {
+  display: grid;
+  gap: 8px;
+}
+
+.sign-in input {
+  padding: 8px 10px;
+  font: inherit;
+  border: 1px solid #b9c0ca;
+  border-radius: 4px;
+}
+
+.sign-in button {
+  padding: 8px 12px;
+  color: #ffffff;
+  background: #1f5fbf;
+  border: none;
+  border-radius: 4px;
+}
+
+.sign-in button:disabled {
+  background: #9db4d8;
+  cursor: default;
+}
