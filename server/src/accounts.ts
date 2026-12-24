@@ -41,6 +41,7 @@ export function listAccounts(db: DatabaseSync, manager: Manager, date: string): 
         ORDER BY s.name`,
     )
     .all(manager.id, date, date);
+
   return (rows as SalonRow[]).map(toAccount);
 }
 
@@ -122,14 +123,14 @@ export function listProducts(db: DatabaseSync): Product[] {
   const rows = db
     .prepare("SELECT id, sku, name, category, unit_price_pence, stocked, replaced_by FROM product ORDER BY id")
     .all() as {
-    id: number;
-    sku: string;
-    name: string;
-    category: string;
-    unit_price_pence: number;
-    stocked: number;
-    replaced_by: number | null;
-  }[];
+      id: number;
+      sku: string;
+      name: string;
+      category: string;
+      unit_price_pence: number;
+      stocked: number;
+      replaced_by: number | null;
+    }[];
   return rows.map((row) => ({
     id: row.id,
     sku: row.sku,
