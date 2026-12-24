@@ -6,6 +6,7 @@ import { useLoad } from "./useLoad.ts";
 type Props = {
   token: string;
   accountId: number;
+  asOf: string;
   onBack: () => void;
 };
 
@@ -13,18 +14,25 @@ function orderTotal(order: Order): number {
   return order.lines.reduce((sum, line) => sum + line.qty * line.unitPricePence, 0);
 }
 
-export function AccountPage({ token, accountId, onBack }: Props) {
+export function AccountPage({ token, accountId, asOf, onBack }: Props) {
   const detail = useLoad(
     async () => {
-      const [account, orders, menu, products] = await Promise.all([
+      const [account, health, orders, menu, products] = await Promise.all([
         api.account(token, accountId),
+        api.health(token, accountId, asOf || undefined),
         api.orders(token, accountId),
         api.menu(token, accountId),
         api.products(token),
       ]);
-      return { account, orders, menu, products: new Map<number, Product>(products.map((item) => [item.id, item])) };
+      return {
+        account,
+        health,
+        orders,
+        menu,
+        products: new Map<number, Product>(products.map((item) => [item.id, item])),
+      };
     },
-    [token, accountId],
+    [token, accountId, asOf],
   );
 
   const back = (
@@ -45,8 +53,9 @@ export function AccountPage({ token, accountId, onBack }: Props) {
     );
   }
 
-  const { account, orders, menu, products } = detail.data;
+  const { account, health, orders, menu, products } = detail.data;
   const productName = (id: number) => products.get(id)?.name ?? `Product ${id}`;
+  const { coverage, cadence, dropped, revenue, tier } = health.signals;
 
   return (
     <section>
@@ -55,6 +64,83 @@ export function AccountPage({ token, accountId, onBack }: Props) {
       <p className="muted">
         {account.city} &middot; {account.timezone} &middot; opened {account.openedOn}
       </p>
+
+      <h3>Health (as of {health.asOf})</h3>
+      <p>
+        <strong>Status:</strong> {health.status} &middot; <strong>Tier:</strong> {health.tier} &middot;{" "}
+        <strong>Reasons:</strong> {health.reasons.length > 0 ? health.reasons.join(", ") : "None"}
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Signal</th>
+            <th>Level</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Coverage</td>
+            <td>{coverage.level}</td>
+            <td>
+              {coverage.ratio === null
+                ? "n/a"
+                : `${Math.round(coverage.ratio * 100)}% (${coverage.covered.length} covered, ${coverage.missing.length} missing)`}
+            </td>
+          </tr>
+          <tr>
+            <td>Cadence</td>
+            <td>{cadence.level ?? "n/a"}</td>
+            <td>
+              {cadence.daysSinceLastOrder === null
+                ? "n/a"
+                : `${cadence.daysSinceLastOrder}d since last order (usual: ${cadence.usualGapDays ?? "n/a"}d)`}
+            </td>
+          </tr>
+          <tr>
+            <td>Dropped</td>
+            <td>{dropped.level}</td>
+            <td>{dropped.products.length} dropped</td>
+          </tr>
+          <tr>
+            <td>Revenue</td>
+            <td>{revenue.level ?? "n/a"}</td>
+            <td>
+              {formatPence(revenue.currentPence)} vs {formatPence(revenue.previousPence)}
+              {revenue.change === null ? "" : ` (${Math.round(revenue.change * 100)}%)`}
+            </td>
+          </tr>
+          <tr>
+            <td>Tier</td>
+            <td>{tier.level}</td>
+            <td>
+              {tier.current} (was {tier.previous})
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Products to pitch</h3>
+      {coverage.missing.length === 0 ? (
+        <p>No products to pitch.</p>
+      ) : (
+        <ul>
+          {coverage.missing.map((id) => (
+            <li key={id}>{productName(id)}</li>
+          ))}
+        </ul>
+      )}
+
+      <h3>Products to win back</h3>
+      {dropped.products.length === 0 ? (
+        <p>No products to win back.</p>
+      ) : (
+        <ul>
+          {dropped.products.map((id) => (
+            <li key={id}>{productName(id)}</li>
+          ))}
+        </ul>
+      )}
 
       <h3>Menu</h3>
       {menu.length === 0 ? (

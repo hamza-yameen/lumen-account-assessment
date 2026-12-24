@@ -1,4 +1,4 @@
-import type { Account, ManagerInfo, MenuTreatment, Order, Product } from "../../shared/src/types.ts";
+import type { Account, Health, ManagerInfo, MenuTreatment, Order, Product, Worklist } from "../../shared/src/types.ts";
 
 /** An API call that did not return 2xx. `code` is the `error` field of the response. */
 export class ApiFailure extends Error {
@@ -27,6 +27,15 @@ async function get<T>(path: string, token: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+function withQuery(path: string, params: Record<string, string | number | undefined>): string {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined) qs.set(k, String(v));
+  }
+  const s = qs.toString();
+  return s ? `${path}?${s}` : path;
+}
+
 export const api = {
   me: (token: string) => get<ManagerInfo>("/api/managers/me", token),
   accounts: (token: string) => get<Account[]>("/api/accounts", token),
@@ -34,4 +43,8 @@ export const api = {
   orders: (token: string, id: number) => get<Order[]>(`/api/accounts/${id}/orders`, token),
   menu: (token: string, id: number) => get<MenuTreatment[]>(`/api/accounts/${id}/menu`, token),
   products: (token: string) => get<Product[]>("/api/products", token),
+  worklist: (token: string, params: { asOf?: string; page?: number; pageSize?: number } = {}) =>
+    get<Worklist>(withQuery("/api/managers/me/worklist", params), token),
+  health: (token: string, id: number, asOf?: string) =>
+    get<Health>(withQuery(`/api/accounts/${id}/health`, { asOf }), token),
 };

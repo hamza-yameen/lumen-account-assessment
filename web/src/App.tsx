@@ -9,6 +9,7 @@ type Session = { token: string; manager: ManagerInfo };
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [accountId, setAccountId] = useState<number | null>(null);
+  const [asOf, setAsOf] = useState("2026-11-30");
 
   if (!session) {
     return <SignIn onSignedIn={(token, manager) => setSession({ token, manager })} />;
@@ -32,9 +33,9 @@ export function App() {
       </header>
       <main>
         {accountId === null ? (
-          <AccountsPage token={session.token} onOpen={setAccountId} />
+          <AccountsPage token={session.token} asOf={asOf} onAsOfChange={setAsOf} onOpen={setAccountId} />
         ) : (
-          <AccountPage token={session.token} accountId={accountId} onBack={() => setAccountId(null)} />
+          <AccountPage token={session.token} accountId={accountId} asOf={asOf} onBack={() => setAccountId(null)} />
         )}
       </main>
     </>

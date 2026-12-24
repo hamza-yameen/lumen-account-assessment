@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 468" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#111">
+<rect width="900" height="468" fill="#fff"/>
+<rect x="40" y="30" width="380" height="298" rx="6" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<path d="M40,64 V36 a6,6 0 0 1 6,-6 H414 a6,6 0 0 1 6,6 V64 z" fill="#e3f4e6" stroke="#444" stroke-width="1.5"/>
+<text x="54" y="52" font-weight="bold">account_health</text>
+<text x="54" y="82">salon_id</text>
+<text x="406" y="82" text-anchor="end" fill="#777" font-size="13">PK</text>
+<path d="M40,90 H420" stroke="#ddd"/>
+<text x="54" y="108">manager_id</text>
+<path d="M40,116 H420" stroke="#ddd"/>
+<text x="54" y="134">status</text>
+<path d="M40,142 H420" stroke="#ddd"/>
+<text x="54" y="160">tier</text>
+<path d="M40,168 H420" stroke="#ddd"/>
+<text x="54" y="186">rank</text>
+<path d="M40,194 H420" stroke="#ddd"/>
+<text x="54" y="212">reasons</text>
+<text x="406" y="212" text-anchor="end" fill="#777" font-size="13">jsonb</text>
+<path d="M40,220 H420" stroke="#ddd"/>
+<text x="54" y="238">signals</text>
+<text x="406" y="238" text-anchor="end" fill="#777" font-size="13">jsonb</text>
+<path d="M40,246 H420" stroke="#ddd"/>
+<text x="54" y="264">as_of</text>
+<path d="M40,272 H420" stroke="#ddd"/>
+<text x="54" y="290">computed_at</text>
+<path d="M40,298 H420" stroke="#444"/>
+<text x="54" y="318" fill="#555" font-size="13" font-style="italic">index (manager_id, rank, salon_id)</text>
+<rect x="40" y="352" width="380" height="86" rx="6" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<path d="M40,386 V358 a6,6 0 0 1 6,-6 H414 a6,6 0 0 1 6,6 V386 z" fill="#f3f6fb" stroke="#444" stroke-width="1.5"/>
+<text x="54" y="374" font-weight="bold">health_job</text>
+<text x="54" y="404">salon_id</text>
+<text x="406" y="404" text-anchor="end" fill="#777" font-size="13">PK</text>
+<path d="M40,412 H420" stroke="#ddd"/>
+<text x="54" y="430">queued_at</text>
+<rect x="480" y="30" width="380" height="164" rx="6" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<path d="M480,64 V36 a6,6 0 0 1 6,-6 H854 a6,6 0 0 1 6,6 V64 z" fill="#fdf0d5" stroke="#444" stroke-width="1.5"/>
+<text x="494" y="52" font-weight="bold">bonus_snapshot</text>
+<text x="494" y="82">salon_id</text>
+<text x="846" y="82" text-anchor="end" fill="#777" font-size="13">PK</text>
+<path d="M480,90 H860" stroke="#ddd"/>
+<text x="494" y="108">quarter</text>
+<text x="846" y="108" text-anchor="end" fill="#777" font-size="13">PK</text>
+<path d="M480,116 H860" stroke="#ddd"/>
+<text x="494" y="134">manager_id</text>
+<path d="M480,142 H860" stroke="#ddd"/>
+<text x="494" y="160">figures</text>
+<text x="846" y="160" text-anchor="end" fill="#777" font-size="13">jsonb</text>
+<path d="M480,168 H860" stroke="#ddd"/>
+<text x="494" y="186">taken_at</text>
+<rect x="480" y="218" width="380" height="190" rx="6" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<path d="M480,252 V224 a6,6 0 0 1 6,-6 H854 a6,6 0 0 1 6,6 V252 z" fill="#fdf0d5" stroke="#444" stroke-width="1.5"/>
+<text x="494" y="240" font-weight="bold">bonus_adjustment</text>
+<text x="494" y="270">id</text>
+<path d="M480,278 H860" stroke="#ddd"/>
+<text x="494" y="296">salon_id</text>
+<path d="M480,304 H860" stroke="#ddd"/>
+<text x="494" y="322">quarter</text>
+<path d="M480,330 H860" stroke="#ddd"/>
+<text x="494" y="348">reason</text>
+<path d="M480,356 H860" stroke="#ddd"/>
+<text x="494" y="374">figures</text>
+<text x="846" y="374" text-anchor="end" fill="#777" font-size="13">jsonb</text>
+<path d="M480,382 H860" stroke="#ddd"/>
+<text x="494" y="400">created_at</text>
+</svg>

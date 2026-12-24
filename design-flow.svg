@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 430" font-family="Helvetica, Arial, sans-serif" font-size="15">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 z" fill="#444"/>
+    </marker>
+  </defs>
+  <rect width="900" height="430" fill="#fff"/>
+  <g fill="#f3f6fb" stroke="#444" stroke-width="1.5">
+    <rect x="40" y="30" width="300" height="50" rx="6"/>
+    <rect x="520" y="30" width="260" height="50" rx="6"/>
+    <rect x="40" y="140" width="300" height="50" rx="6"/>
+    <rect x="40" y="250" width="300" height="50" rx="6"/>
+    <rect x="400" y="250" width="200" height="50" rx="6" fill="#e3f4e6"/>
+    <rect x="660" y="250" width="200" height="50" rx="6"/>
+    <rect x="370" y="355" width="260" height="50" rx="6" fill="#fdf0d5"/>
+  </g>
+  <g fill="#111" text-anchor="middle">
+    <text x="190" y="60">New order / menu change / closure</text>
+    <text x="650" y="60">Every night (per time zone)</text>
+    <text x="190" y="170">"To do" list (health_job)</text>
+    <text x="190" y="280">Worker runs computeHealth</text>
+    <text x="500" y="280">account_health</text>
+    <text x="760" y="280">Worklist page</text>
+    <text x="500" y="385">bonus_snapshot (never edited)</text>
+  </g>
+  <g stroke="#444" stroke-width="1.5" fill="none" marker-end="url(#a)">
+    <path d="M190,80 V140"/>
+    <path d="M650,80 V165 H340"/>
+    <path d="M190,190 V250"/>
+    <path d="M340,275 H400"/>
+    <path d="M600,275 H660"/>
+    <path d="M500,300 V355"/>
+  </g>
+  <g fill="#555" font-size="13">
+    <text x="200" y="115">saved together</text>
+    <text x="510" y="332">end of quarter</text>
+  </g>
+</svg>
